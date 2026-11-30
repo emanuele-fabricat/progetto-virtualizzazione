@@ -138,6 +138,11 @@ minikube kubectl -- annotate service/mio-keycloak-postgresql config.linkerd.io/o
 consenti_proxy "mio-keycloak-postgresql" "statefulset/mio-keycloak"        # Keycloak -> PostgreSQL
 consenti_proxy "mio-keycloak" deployment/traefik                           # Traefik -> Keycloak (issuer OIDC)
 
+minikube kubectl -- rollout restart statefulset/mio-keycloak-postgresql -n progetto
+minikube kubectl -- rollout status statefulset/mio-keycloak-postgresql -n progetto --timeout=300s || exit 1
+
+minikube kubectl -- rollout restart statefulset/mio-keycloak -n progetto
+minikube kubectl -- rollout status statefulset/mio-keycloak -n progetto --timeout=180s || exit 
 
 
 
@@ -202,7 +207,6 @@ minikube kubectl -- get statefulset mio-keycloak -n progetto -o yaml \
   | linkerd --linkerd-namespace linkerd inject - \
   | minikube kubectl -- apply -f - || exit 1
 
-minikube kubectl -- rollout restart statefulset/mio-keycloak -n progetto
-minikube kubectl -- rollout status statefulset/mio-keycloak -n progetto --timeout=180s || exit 
+
 
 echo -e "\033[32mINIEZIONE DI KEYCLOACK IN LINKERD AVVENUTA CON SUCCESSO\033[0m"
