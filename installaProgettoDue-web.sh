@@ -95,42 +95,6 @@ mesh_keycloak() {
   k get pod "${PG}-0" "${KC}-0"
 }
 
-diagnosi() {
-  mk kubectl -- -n linkerd get deployment/linkerd-proxy-injector --ignore-not-found -o wide
-  k get statefulset "$PG" "$KC" --ignore-not-found -o wide
-  k get pod "${PG}-0" "${KC}-0" --ignore-not-found \
-    -o 'custom-columns=POD:.metadata.name,FASE:.status.phase,APP:.spec.containers[*].name,INIT:.spec.initContainers[*].name,READY:.status.containerStatuses[*].ready,RESTART:.status.containerStatuses[*].restartCount,ULTIMO_STOP:.status.containerStatuses[*].lastState.terminated.reason,INIT_ULTIMO_STOP:.status.initContainerStatuses[*].lastState.terminated.reason'
-  k get endpointslice -l "kubernetes.io/service-name=$PG" \
-    -o 'custom-columns=SLICE:.metadata.name,INDIRIZZI:.endpoints[*].addresses[*],READY:.endpoints[*].conditions.ready,PORTA:.ports[*].port'
-  k get networkpolicy
-  local voce
-  for voce in "${KC}-0:keycloak" "${KC}-0:linkerd-proxy" "${PG}-0:postgresql" "${PG}-0:linkerd-proxy"; do
-    echo "--- ${voce%:*} / ${voce#*:} ---"
-    k logs "${voce%:*}" -c "${voce#*:}" --tail=50 || true
-  done
-  echo '--- Keycloak: ultimo avvio precedente (se presente) ---'
-  k logs "${KC}-0" -c keycloak --previous --tail=50 2>/dev/null || true
-  echo '--- Eventi Warning del namespace ---'
-  k get events --field-selector type=Warning --sort-by=.metadata.creationTimestamp | tail -n 25
-}
-
-if (( $# > 1 )); then echo "Uso: bash $0 [--solo-keycloak|--solo-policy-web|--diagnosi]" >&2; exit 2; fi
-case "${1:-}" in
-  --diagnosi) diagnosi; exit 0 ;;
-  --solo-policy-web)
-    consenti_proxy "$KC" deployment/traefik
-    consenti_proxy mio-apache deployment/traefik
-    # Mostra i due nomi prima dell'eventuale rimozione delle policy di prova.
-    k get networkpolicy "${KC}-ingresso-linkerd" mio-apache-ingresso-linkerd -o name
-    exit 0 ;;
-  --solo-keycloak)
-    ld check --wait 5m
-    mesh_keycloak
-    exit 0 ;;
-  '') ;;
-  *) echo "Uso: bash $0 [--solo-keycloak|--solo-policy-web|--diagnosi]" >&2; exit 2 ;;
-esac
-
 echo "Nel prossimo comando sarà richiesta il client secret, immettere quello salvato nel passo precedente"
 
 #Creazione secret kubernetes
