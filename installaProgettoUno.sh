@@ -76,6 +76,8 @@ helm install mio-mariadb bitnami/mariadb \
 
 echo -e "\033[32mINSTALLAZIONE MARIADB AVVENUTA CON SUCCESSO\033[0m"
 
+bash "$HOME/progetto-virtualizzazione/createDb.sh" || exit 1
+
 #Installazione keycloak con postgress
 helm install mio-keycloak bitnami/keycloak \
   -n progetto \
